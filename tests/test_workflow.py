@@ -1,0 +1,69 @@
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from living_research_library.catalog import index, search, show
+from living_research_library.records import encode
+from living_research_library.watch import import_leads, inbox, scan_arxiv
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+
+
+class WorkflowTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.db = Path(directory.name) / "research.sqlite"
+
+    def test_revision_remains_pending_until_exact_revision_is_reviewed(self):
+        feed = EXAMPLES / "leads.jsonl"
+        self.assertEqual(import_leads(self.db, "rainfall", feed), 2)
+        self.assertEqual(import_leads(self.db, "rainfall", feed), 0)
+        index(self.db, EXAMPLES / "catalog.jsonl")
+        self.assertEqual([entry["revision"] for entry in inbox(self.db, "rainfall")["results"]], ["v2"])
+        self.assertEqual(inbox(self.db, "other")["results"], [])
+
+    def test_conditions_update_ranking_and_small_page_preserves_the_next_hit(self):
+        index(self.db, EXAMPLES / "catalog.jsonl")
+        facts = {"paired_reference": True}
+
+        def query(**kwargs):
+            return search(self.db, "rainfall calibration", observed=facts, **kwargs)
+
+        page = query(max_chars=650)
+        self.assertLessEqual(len(encode(page)) + 1, 650)
+        self.assertEqual([row["id"] for row in page["results"]], ["paired-calibration"])
+        self.assertEqual(page, query(max_chars=650))
+        following = query(offset=page["next_offset"])["results"][0]
+        self.assertEqual(following["applicability"]["status"], "conditions_conflict")
+        self.assertEqual(show(self.db, "paired-calibration")["revision"], "v1")
+        unknown = search(self.db, "rainfall")["results"]
+        self.assertTrue(all(row["applicability"]["status"] == "conditions_unknown" for row in unknown))
+
+    def test_bad_rebuild_preserves_the_previous_snapshot(self):
+        original = index(self.db, EXAMPLES / "catalog.jsonl")
+        bad = self.db.with_suffix(".jsonl")
+        lines = (EXAMPLES / "catalog.jsonl").read_text(encoding="utf-8")
+        bad.write_text(lines + lines, encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "duplicate evidence ID"):
+            index(self.db, bad)
+        self.assertEqual(search(self.db, "rainfall")["catalog_sha256"], original["catalog_sha256"])
+
+    @patch("living_research_library.watch.urlopen")
+    def test_arxiv_scan_marks_a_truncated_window_and_preserves_version(self, open_url):
+        open_url.return_value.__enter__.return_value.read.return_value = b"""
+        <feed xmlns="http://www.w3.org/2005/Atom" xmlns:s="http://a9.com/-/spec/opensearch/1.1/">
+          <s:totalResults>2</s:totalResults>
+          <entry>
+            <id>https://arxiv.org/abs/2601.01234v2</id>
+            <updated>2026-02-01T10:00:00Z</updated>
+            <title>Synthetic rainfall benchmark</title>
+          </entry>
+        </feed>
+        """
+        result = scan_arxiv(self.db, "rainfall", "ti:rainfall", "2026-01-03", limit=1)
+        self.assertTrue(result["window_truncated"])
+        self.assertEqual(result["inserted"], 1)
+        candidate = inbox(self.db, "rainfall")["results"][0]
+        self.assertEqual((candidate["source_id"], candidate["revision"]), ("arxiv:2601.01234", "v2"))
