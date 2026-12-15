@@ -36,5 +36,6 @@ Use `--transport curl` when you need the TLS trust settings of an installed curl
 Review candidate evidence against its primary source, write the reviewed record to the project catalog, and rebuild the index. The inbox compares exact source IDs and revisions. Use a project-owned adapter to normalize aliases and keep provenance consistent. Search returns reviewed material only.
 
 - [Record format and output semantics](docs/records.md)
+- [CLI and data contract](docs/cli.md)
 - [Agent skill](skills/living-research-library/SKILL.md)
 - [Design references](docs/references.md)
