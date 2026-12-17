@@ -1,6 +1,6 @@
 # CLI and data contract
 
-This reference covers the 0.2.1 CLI. See the [record format](records.md) for field definitions and the [README](../README.md) for installation and a complete example.
+This reference covers the 0.2.2 CLI. See the [record format](records.md) for field definitions and the [README](../README.md) for installation and a complete example.
 
 ## Entry point
 
@@ -15,7 +15,7 @@ This reference covers the 0.2.1 CLI. See the [record format](records.md) for fie
 | `watch-arxiv PROFILE QUERY --since YYYY-MM-DD` | Public arXiv query and lower UTC update date | Requests one page and stages candidates. Returns the eligible count, inserted count, provider total and a truncation flag. Supports `--limit` and `--transport`. A scheduler can invoke this command with explicit date windows. |
 | `watch-list PROFILE` | A watch profile | Reads candidates with unresolved revisions or whose exact source revision has no reviewed record in this database. |
 
-Commands report JSON on standard output and command errors on standard error. Argument errors use exit status 2. Caught input, storage and provider errors use exit status 1. `watch-arxiv` is the network entry point. Supply public search terms to it and keep private experiment facts in local `search` requests.
+Commands report JSON on standard output and command errors on standard error. Unicode is escaped in the JSON stream so that Windows console encodings preserve the original characters when a caller parses the result. Character limits apply to the serialized output. Argument errors use exit status 2. Caught input, storage and provider errors use exit status 1. `watch-arxiv` is the network entry point. Supply public search terms to it and keep private experiment facts in local `search` requests.
 
 ## Retrieval for agents
 

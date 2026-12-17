@@ -19,7 +19,7 @@ _EVIDENCE_LEVELS = {
 
 def encode(value):
     """Stable JSON for storage and measured CLI output."""
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
 def identifier(value, key):

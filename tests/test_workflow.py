@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -16,6 +17,17 @@ class WorkflowTests(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.db = Path(directory.name) / "research.sqlite"
+
+    def test_machine_json_preserves_unicode_across_windows_console_encodings(self):
+        catalog = self.db.with_suffix(".jsonl")
+        record = json.loads((EXAMPLES / "catalog.jsonl").read_text(encoding="utf-8").splitlines()[0])
+        record["title"] = "Précipitations – 雨量"
+        catalog.write_text(json.dumps(record) + "\n", encoding="utf-8")
+        index(self.db, catalog)
+        page = search(self.db, "précipitations")
+        serialized = encode(page).encode("ascii")
+        self.assertEqual(json.loads(serialized)["results"][0]["title"], record["title"])
+        self.assertLessEqual(len(serialized) + 1, 3000)
 
     def test_revision_remains_pending_until_exact_revision_is_reviewed(self):
         feed = EXAMPLES / "leads.jsonl"
