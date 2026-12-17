@@ -126,7 +126,7 @@ def search(path: Path, query: str, *, observed=None, limit=5, offset=0, max_char
     with database(path) as db:
         db.create_function("applicability", 1, ranking, deterministic=True)
         db.execute("BEGIN")
-        snapshot = db.execute("SELECT value FROM metadata WHERE key = 'catalog_sha256'").fetchone()[0]
+        snapshot = reviewed_snapshot(db)
         total = db.execute("SELECT count(*) FROM terms WHERE terms MATCH ?", (expression,)).fetchone()[0]
         rows = db.execute(
             "SELECT evidence.body, "
@@ -154,7 +154,19 @@ def show(path: Path, record_id: str):
     """Open one reviewed record using its exact ID."""
     identifier(record_id, "id")
     with database(path) as db:
+        db.execute("BEGIN")
+        reviewed_snapshot(db)
         row = db.execute("SELECT body FROM evidence WHERE id = ?", (record_id,)).fetchone()
     if row is None:
         raise ValueError(f"unknown evidence ID: {record_id}")
     return json.loads(row["body"])
+
+
+def reviewed_snapshot(db):
+    """Require a reviewed index in a database that can also hold only leads."""
+    table = db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'metadata'").fetchone()
+    if table is not None:
+        snapshot = db.execute("SELECT value FROM metadata WHERE key = 'catalog_sha256'").fetchone()
+        if snapshot is not None:
+            return snapshot[0]
+    raise ValueError("no reviewed catalog is indexed; run the index command first")

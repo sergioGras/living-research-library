@@ -11,7 +11,10 @@ _MAX_LINE_BYTES = 16_384
 _ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._:/-]*\Z")
 _TAG = re.compile(r"[a-z0-9][a-z0-9_-]*\Z")
 _NETWORK_SCHEMES = {"https", "http"}
-_EVIDENCE_LEVELS = {"metadata", "abstract", "full_text", "reproduced"}
+_EVIDENCE_LEVELS = {
+    "metadata", "abstract", "full_text", "reproduced", "overview", "method_sections",
+    "artifact_inspected",
+}
 
 
 def encode(value):

@@ -1,6 +1,6 @@
 # CLI and data contract
 
-This reference covers the 0.1.0 CLI. See the [record format](records.md) for field definitions and the [README](../README.md) for installation and a complete example.
+This reference covers the 0.2.0 CLI. See the [record format](records.md) for field definitions and the [README](../README.md) for installation and a complete example.
 
 ## Entry point
 
@@ -25,4 +25,4 @@ Matching conditions indicate that the facts supplied agree with the recorded con
 
 ## Reuse and compatibility
 
-Pin a package version or commit for repeatable results. A consumer writes its own adapter from its records to the versioned JSONL format. To customize the tool, install an editable checkout with `python -m pip install -e .`. Keep that development install separate from a pinned research environment. The SQLite schema and Python modules implement the current CLI. For a consumer upgrade, validate the adapter against the documented format and build a fresh index from its catalog before switching. Preserve the old catalog snapshot and discovery queue for replay or rollback. The [comparison design](catalog-comparison.md) describes a proposed interface for exchanging public paper references.
+Pin a package version or commit for repeatable results. A consumer writes its own adapter from its records to the versioned JSONL format. To customize the tool, install an editable checkout with `python -m pip install -e .`. Keep that development install separate from a pinned research environment. The CLI, JSONL format, and `living_research_library.references.source_identity` are the consumer interfaces. Use the CLI to read and update SQLite. For a consumer upgrade, validate the adapter against the documented format and build a fresh index from its catalog before switching. Preserve the old catalog snapshot and discovery queue for replay or rollback. The [comparison design](catalog-comparison.md) describes a proposed interface for exchanging public paper references.

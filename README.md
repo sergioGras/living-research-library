@@ -39,3 +39,4 @@ Review candidate evidence against its primary source, write the reviewed record 
 - [CLI and data contract](docs/cli.md)
 - [Agent skill](skills/living-research-library/SKILL.md)
 - [Design references](docs/references.md)
+- [Shared maintenance workflow](CONTRIBUTING.md)

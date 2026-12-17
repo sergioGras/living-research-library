@@ -11,12 +11,14 @@ Version 1 uses UTF-8 JSON Lines. Each nonblank line contains one object. Keep re
 | `source_id`, `revision` | Canonical source identity and exact version reviewed. Use lowercase `arxiv:` plus the unversioned arXiv ID to match the built-in watch. |
 | `title`, `url` | Display title and HTTP(S) source link. |
 | `available_on` | UTC date the reviewed record entered the catalog. For evaluation at a historical date, build from the catalog snapshot available on that date. |
-| `evidence_level` | `metadata`, `abstract`, `full_text` or `reproduced`. Record the depth actually supported by the evidence. |
+| `evidence_level` | `metadata`, `abstract`, `overview`, `method_sections`, `full_text`, `artifact_inspected` or `reproduced`. Record the depth actually supported by the evidence. |
 | `tags` | One to twenty scope or method terms using lowercase letters, digits, underscores or hyphens. |
 | `summary`, `limitations`, `locator` | Single-line notes about the finding, its limits and where to check it. |
 | `requirements` | Up to twelve named facts, expressed as boolean or string values. Supply an empty object when no structured conditions were recorded. |
 
 Applicability compares recorded conditions with the facts supplied to search. An absent fact is unknown. A supplied value of another type or a different value conflicts with the condition. Read the limitations and primary source before applying a method.
+
+`living_research_library.references.source_identity(url)` returns a work ID and URL-asserted revision. It recognizes arXiv, supported DOI URLs, ePrint and ACL Anthology. Other URLs receive a stable `url:` hash of their identity without the fragment. The value `unknown` denotes a revision the URL did not assert. Project adapters can supply a verified revision or alias from their own records.
 
 The command returns the catalog SHA-256, evidence headers, lexical score, and the condition keys that matched, were unknown, or conflicted. Lower BM25 scores rank first within each condition group. Applying a page offset after an index rebuild can skip or repeat results. Restart the query when its catalog digest changes.
 

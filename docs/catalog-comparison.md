@@ -1,6 +1,6 @@
 # Comparing catalogs across projects
 
-Proposed interface. The 0.1.0 CLI supports project-local search and discovery.
+Proposed interface. The current CLI supports project-local search and discovery.
 
 ## Purpose and inputs
 

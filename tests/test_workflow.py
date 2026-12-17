@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from living_research_library.catalog import index, search, show
 from living_research_library.records import encode
+from living_research_library.references import source_identity
 from living_research_library.watch import import_leads, inbox, scan_arxiv
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
@@ -23,6 +24,26 @@ class WorkflowTests(unittest.TestCase):
         index(self.db, EXAMPLES / "catalog.jsonl")
         self.assertEqual([entry["revision"] for entry in inbox(self.db, "rainfall")["results"]], ["v2"])
         self.assertEqual(inbox(self.db, "other")["results"], [])
+
+    def test_watch_database_has_actionable_error_before_reviewed_index(self):
+        import_leads(self.db, "rainfall", EXAMPLES / "leads.jsonl")
+        for operation, argument in ((search, "rainfall"), (show, "paired-calibration")):
+            with self.assertRaisesRegex(ValueError, "run the index command first"):
+                operation(self.db, argument)
+
+    def test_public_citation_aliases_preserve_known_revisions(self):
+        pairs = {
+            "https://arxiv.org/pdf/2601.01234v2.pdf": ("arxiv:2601.01234", "v2"),
+            "https://doi.org/10.48550/arXiv.2601.01234": ("arxiv:2601.01234", "unknown"),
+            "https://aclanthology.org/2026.findings-acl.9999.pdf": (
+                "doi:10.18653/v1/2026.findings-acl.9999", "unknown",
+            ),
+            "https://opencryptology.org/2026/9999/text": ("eprint:2026/9999", "unknown"),
+            "https://eprint.iacr.org/2026/9999": ("eprint:2026/9999", "unknown"),
+        }
+        for url, expected in pairs.items():
+            with self.subTest(url=url):
+                self.assertEqual(source_identity(url), expected)
 
     def test_conditions_update_ranking_and_small_page_preserves_the_next_hit(self):
         index(self.db, EXAMPLES / "catalog.jsonl")
