@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "living-research-library"
-version = "0.2.0"
+version = "0.2.1"
 description = "A living library of research evidence for agents"
 readme = "README.md"
 requires-python = ">=3.11"

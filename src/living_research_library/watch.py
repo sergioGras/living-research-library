@@ -10,6 +10,7 @@ from xml.etree import ElementTree
 
 from .catalog import DEFAULT_CHARS, bounded_page, database, page_args
 from .records import identifier, iso_day, jsonl, lead, short_text
+from .references import UNKNOWN_REVISION
 
 _ARXIV = "https://export.arxiv.org/api/query"
 _ATOM = {"a": "http://www.w3.org/2005/Atom", "s": "http://a9.com/-/spec/opensearch/1.1/"}
@@ -54,15 +55,18 @@ def inbox(path: Path, profile: str, *, limit=5, offset=0, max_chars=DEFAULT_CHAR
         if "leads" not in tables:
             return bounded_page((), total=0, offset=offset, max_chars=max_chars, profile=profile)
         where = "WHERE profile = ?"
+        filters = [profile]
         if "evidence" in tables:
             where += (
-                " AND NOT EXISTS (SELECT 1 FROM evidence WHERE evidence.source_id = leads.source_id "
-                "AND evidence.revision = leads.revision)"
+                " AND (leads.revision = ? OR NOT EXISTS "
+                "(SELECT 1 FROM evidence WHERE evidence.source_id = leads.source_id "
+                "AND evidence.revision = leads.revision))"
             )
-        total = db.execute(f"SELECT count(*) FROM leads {where}", (profile,)).fetchone()[0]
+            filters.append(UNKNOWN_REVISION)
+        total = db.execute(f"SELECT count(*) FROM leads {where}", filters).fetchone()[0]
         rows = db.execute(
             f"SELECT source_id, revision, title, url, updated_on FROM leads {where} "
-            "ORDER BY updated_on DESC, source_id, revision LIMIT ? OFFSET ?", (profile, limit, offset)
+            "ORDER BY updated_on DESC, source_id, revision LIMIT ? OFFSET ?", (*filters, limit, offset)
         )
         return bounded_page(
             map(dict, rows), total=total, offset=offset, max_chars=max_chars, profile=profile

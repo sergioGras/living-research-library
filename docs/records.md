@@ -26,4 +26,6 @@ The command returns the catalog SHA-256, evidence headers, lexical score, and th
 
 A candidate has `schema_version`, `source_id`, `revision`, `title`, `url` and `updated_on`. Within one profile, replaying the same source revision is idempotent. Exact revisions present in the reviewed catalog disappear from the pending view. Other revisions remain available for review. The caller handles DOI aliases, source merging and unsupported version formats.
 
+The `unknown` placeholder keeps a candidate in the pending view, even when a reviewed record uses the same placeholder for that work. Resolve the specific revision during curation.
+
 The catalog and lead queue share a local database file. Keep the candidate queue if you want to preserve its history across index rebuilds. The catalog file remains the record of reviewed evidence. Store publication status, local evidence paths, and experiment outcomes in the consuming project's records.

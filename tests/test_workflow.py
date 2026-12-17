@@ -31,6 +31,17 @@ class WorkflowTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "run the index command first"):
                 operation(self.db, argument)
 
+    def test_unknown_revision_cannot_hide_a_pending_lead(self):
+        catalog = self.db.with_suffix(".jsonl")
+        feed = self.db.with_name("feed.jsonl")
+        for source, target in (("catalog.jsonl", catalog), ("leads.jsonl", feed)):
+            text = (EXAMPLES / source).read_text(encoding="utf-8")
+            target.write_text(text.replace('"revision":"v1"', '"revision":"unknown"'), encoding="utf-8")
+        index(self.db, catalog)
+        import_leads(self.db, "rainfall", feed)
+        revisions = {item["revision"] for item in inbox(self.db, "rainfall")["results"]}
+        self.assertEqual(revisions, {"unknown", "v2"})
+
     def test_public_citation_aliases_preserve_known_revisions(self):
         pairs = {
             "https://arxiv.org/pdf/2601.01234v2.pdf": ("arxiv:2601.01234", "v2"),
